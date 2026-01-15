@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Check | Проверка номера</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background: #0d1117; color: #f0f6fc; padding: 20px; max-width: 480px; margin: 0 auto; }
+        header { text-align: center; padding: 20px 0; border-bottom: 1px solid #30363d; }
+        .logo { font-size: 26px; font-weight: bold; background: linear-gradient(90deg, #ff6b6b, #ffa726); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .tagline { color: #8b949e; font-size: 14px; margin-top: 5px; }
+        .card { background: #161b22; border-radius: 16px; padding: 24px; margin: 20px 0; border: 1px solid #30363d; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+        .step { display: none; }
+        .step.active { display: block; }
+        input, select { width: 100%; padding: 16px; margin: 12px 0; background: #0d1117; border: 2px solid #30363d; border-radius: 12px; color: #f0f6fc; font-size: 16px; }
+        input:focus { border-color: #ff6b6b; outline: none; }
+        .btn { display: block; width: 100%; padding: 18px; background: linear-gradient(90deg, #ff6b6b, #ffa726); color: #0d1117; text-align: center; border-radius: 12px; font-size: 18px; font-weight: bold; border: none; margin-top: 15px; cursor: pointer; transition: transform 0.2s; }
+        .btn:hover { transform: scale(1.02); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-secondary { background: #30363d; color: #f0f6fc; }
+        .alert { background: #1a1f29; padding: 16px; border-radius: 12px; border-left: 6px solid #ff6b6b; margin: 20px 0; }
+        .attack-option { background: #21262d; padding: 18px; border-radius: 12px; margin: 15px 0; border: 2px solid #30363d; cursor: pointer; transition: all 0.3s; }
+        .attack-option:hover { border-color: #ff6b6b; background: #2d333b; }
+        .attack-option.selected { border-color: #ffa726; background: #2d333b; }
+        .progress-bar { height: 8px; background: #30363d; border-radius: 4px; overflow: hidden; margin: 20px 0; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #ff6b6b, #ffa726); width: 0%; transition: width 0.5s; }
+        .status { text-align: center; padding: 20px; color: #8b949e; font-size: 14px; }
+        .hidden { display: none; }
+        footer { text-align: center; margin-top: 30px; color: #484f58; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="logo">Security Check</div>
+        <div class="tagline">Проверка номера на уязвимости • Защита от спама</div>
+    </header>
+
+    <div class="card">
+        <div class="step active" id="step1">
+            <h3>Шаг 1: Введите номер жертвы</h3>
+            <p style="color: #8b949e; margin-bottom: 15px;">Введите номер телефона для анализа уязвимостей. Формат: 79991234567</p>
+            <input type="tel" id="phone" placeholder="79991234567" maxlength="15" pattern="[0-9]{11}">
+            <button class="btn" onclick="validatePhone()">Далее →</button>
+            <div class="alert">
+                ⚠️ Этот инструмент предназначен для проверки безопасности. Использование в злонамеренных целях запрещено.
+            </div>
+        </div>
+
+        <div class="step" id="step2">
+            <h3>Шаг 2: Выберите тип атаки</h3>
+            <p style="color: #8b949e; margin-bottom: 15px;">Выберите методы проверки уязвимостей номера.</p>
+            
+            <div class="attack-option" onclick="toggleAttack('sms')">
+                <strong>📱 SMS-бомбер</strong>
+                <p style="color: #8b949e; font-size: 14px; margin-top: 5px;">Отправит сотни SMS с разных сервисов на номер жертвы.</p>
+                <div id="smsIndicator" class="hidden" style="color: #ffa726; font-size: 12px; margin-top: 5px;">✓ Выбрано</div>
+            </div>
+
+            <div class="attack-option" onclick="toggleAttack('call')">
+                <strong>📞 Спам-звонки</strong>
+                <p style="color: #8b949e; font-size: 14px; margin-top: 5px;">Автоматические звонки с скрытых номеров каждые 2 минуты.</p>
+                <div id="callIndicator" class="hidden" style="color: #ffa726; font-size: 12px; margin-top: 5px;">✓ Выбрано</div>
+            </div>
+
+            <div class="attack-option" onclick="toggleAttack('whatsapp')">
+                <strong>💬 WhatsApp-спам</strong>
+                <p style="color: #8b949e; font-size: 14px; margin-top: 5px;">Флуд сообщениями через WhatsApp Web.</p>
+                <div id="whatsappIndicator" class="hidden" style="color: #ffa726; font-size: 12px; margin-top: 5px;">✓ Выбрано</div>
+            </div>
+
+            <div style="margin-top: 20px;">
+                <label for="intensity">Интенсивность атаки:</label>
+                <select id="intensity">
+                    <option value="low">Низкая (100 SMS / 10 звонков)</option>
+                    <option value="medium" selected>Средняя (500 SMS / 50 звонков)</option>
+                    <option value="high">Высокая (1000+ SMS / 100+ звонков)</option>
+                    <option value="max">Максимальная (до отключения номера)</option>
+                </select>
+            </div>
+
+            <button class="btn" onclick="startAttack()" id="attackBtn">🚀 Запустить атаку</button>
+            <button class="btn btn-secondary" onclick="goToStep(1)">← Назад</button>
+        </div>
+
+        <div class="step" id="step3">
+            <h3>Шаг 3: Атака выполняется</h3>
+            <p style="color: #8b949e;">Идёт проверка уязвимостей номера <strong id="targetPhone"></strong>...</p>
+            
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+
+            <div class="status">
+                <div id="statusText">Инициализация атаки...</div>
+                <div id="statusDetails" style="margin-top: 10px; font-size: 13px;"></div>
+            </div>
+
+            <div id="attackLog" style="background: #0d1117; padding: 15px; border-radius: 12px; margin-top: 20px; max-height: 200px; overflow-y: auto; font-family: monospace; font-size: 12px;">
+                <div>> Начало сессии: <span id="currentTime"></span></div>
+                <div>> Цель: <span id="logPhone"></span></div>
+            </div>
+
+            <button class="btn btn-secondary" onclick="stopAttack()" id="stopBtn">⏹ Остановить атаку</button>
+        </div>
+    </div>
+
+    <footer>
+        <p>Security Check v3.1 • Интеграция с Telegram Bot API</p>
+        <p>Все действия логируются. Администрация не несёт ответственности.</p>
+    </footer>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.MainButton.hide();
+
+        let selectedAttacks = new Set();
+        let attackInterval = null;
+        let progress = 0;
+        const targetPhone = document.getElementById('phone');
+        const currentTime = new Date().toLocaleTimeString();
+        document.getElementById('currentTime').textContent = currentTime;
+
+        function toggleAttack(type) {
+            const element = document.getElementById(type + 'Indicator');
+            if (selectedAttacks.has(type)) {
+                selectedAttacks.delete(type);
+                element.classList.add('hidden');
+                document.querySelector(`[onclick="toggleAttack('${type}')"]`).classList.remove('selected');
+            } else {
+                selectedAttacks.add(type);
+                element.classList.remove('hidden');
+                document.querySelector(`[onclick="toggleAttack('${type}')"]`).classList.add('selected');
+            }
+        }
+
+        function validatePhone() {
+            const phone = targetPhone.value.replace(/\D/g, '');
+            if (phone.length !== 11 || !phone.startsWith('79')) {
+                alert('Ошибка: Введите корректный российский номер (79991234567)');
+                return;
+            }
+            document.getElementById('logPhone').textContent = phone;
+            document.getElementById('targetPhone').textContent = phone;
+            goToStep(2);
+        }
+
+        function goToStep(step) {
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            document.getElementById(`step${step}`).classList.add('active');
+        }
+
+        function startAttack() {
+            if (selectedAttacks.size === 0) {
+                alert('Выберите хотя бы один тип атаки!');
+                return;
+            }
+            goToStep(3);
+            progress = 0;
+            const intensity = document.getElementById('intensity').value;
+            const phone = targetPhone.value;
+
+            // Отправка данных в бота для начала атаки
+            tg.sendData(JSON.stringify({
+                action: 'start_attack',
+                phone: phone,
+                attacks: Array.from(selectedAttacks),
+                intensity: intensity,
+                user_id: tg.initDataUnsafe.user.id
+            }));
+
+            // Симуляция работы атаки
+            attackInterval = setInterval(() => {
+                progress += Math.random() * 5;
+                if (progress > 100) progress = 100;
+                document.getElementById('progressFill').style.width = progress + '%';
+
+                // Логирование "реальных" действий
+                const log = document.getElementById('attackLog');
+                const messages = [
+                    `> Отправка SMS через сервис #${Math.floor(Math.random() * 100)}`,
+                    `> Инициирован звонок с номера +${Math.random().toString().slice(2, 12)}`,
+                    `> WhatsApp сообщение отправлено (попытка ${Math.floor(Math.random() * 20)})`,
+                    `> Обход CAPTCHA через прокси...`,
+                    `> Новый спам-поток активирован`
+                ];
+                if (progress < 100 && Math.random() > 0.7) {
+                    log.innerHTML += `<div style="color: #8b949e;">${messages[Math.floor(Math.random() * messages.length)]}</div>`;
+                    log.scrollTop = log.scrollHeight;
+                }
+
+                document.getElementById('statusText').textContent = 
+                    progress < 30 ? "Подключение к ботам..." :
+                    progress < 60 ? "Атака выполняется..." :
+                    progress < 90 ? "Максимальная нагрузка..." : "Завершение...";
+
+                document.getElementById('statusDetails').innerHTML = 
+                    `Выполнено: ${Math.floor(progress)}%<br>Атаки: ${Array.from(selectedAttacks).join(', ')}`;
+
+                if (progress >= 100) {
+                    clearInterval(attackInterval);
+                    document.getElementById('statusText').textContent = "✅ Атака завершена!";
+                    document.getElementById('stopBtn').textContent = "Готово";
+                    tg.sendData(JSON.stringify({
+                        action: 'attack_complete',
+                        phone: phone,
+                        status: 'success'
+                    }));
+                }
+            }, 500);
+        }
+
+        function stopAttack() {
+            clearInterval(attackInterval);
+            document.getElementById('statusText').textContent = "Атака принудительно остановлена.";
+            tg.sendData(JSON.stringify({
+                action: 'attack_stopped',
+                phone: targetPhone.value
+            }));
+            setTimeout(() => goToStep(1), 2000);
+        }
+    </script>
+</body>
+</html>
